@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AdaptLearn</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.30.0/dist/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #fff; --bg2: #f6f6f4; --bg3: #f0efe9;
+    --text: #1a1a18; --text2: #5f5e5a; --text3: #888780;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --purple: #7F77DD; --purple-dark: #534AB7; --purple-light: #EEEDFE; --purple-text: #534AB7;
+    --radius: 8px; --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --bg2: #252523; --bg3: #2c2c2a;
+      --text: #f0efe9; --text2: #b4b2a9; --text3: #888780;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --purple-light: #26215C; --purple-text: #AFA9EC;
+    }
+  }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg3); color: var(--text); }
+  .app { display: flex; min-height: 100vh; }
+  .sidebar { width: 200px; min-width: 200px; background: var(--bg); border-right: 0.5px solid var(--border); padding: 1.25rem 0; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: 100vh; }
+  .sidebar-logo { padding: 0 1rem 1rem; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; border-bottom: 0.5px solid var(--border); margin-bottom: 8px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 1rem; font-size: 14px; color: var(--text2); cursor: pointer; transition: background 0.1s; }
+  .nav-item:hover { background: var(--bg2); color: var(--text); }
+  .nav-item.active { background: var(--bg2); color: var(--text); font-weight: 500; border-left: 2px solid var(--purple); }
+  .nav-item i { font-size: 17px; }
+  .main { flex: 1; }
+  .topbar { background: var(--bg); padding: 1rem 1.5rem; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+  .topbar h1 { font-size: 16px; font-weight: 500; }
+  .content { padding: 1.5rem; max-width: 860px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .metric { background: var(--bg2); border-radius: var(--radius); padding: 1rem; }
+  .metric-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+  .metric-value { font-size: 22px; font-weight: 500; }
+  .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: 14px; font-weight: 500; margin-bottom: 1rem; }
+  label { display: block; font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; padding: 7px 10px; font-size: 14px; font-family: inherit;
+    background: var(--bg); color: var(--text); border: 0.5px solid var(--border2);
+    border-radius: var(--radius); outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(127,119,221,0.15); }
+  textarea { height: 70px; resize: vertical; }
+  .form-row { margin-bottom: 12px; }
+  .btn { padding: 8px 18px; border-radius: var(--radius); font-size: 14px; cursor: pointer; font-family: inherit; border: none; }
+  .btn-primary { background: var(--purple); color: #fff; }
+  .btn-primary:hover { background: var(--purple-dark); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .result-box { background: var(--bg2); border-radius: var(--radius); padding: 1rem; margin-top: 1rem; font-size: 14px; line-height: 1.6; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: var(--radius); font-weight: 500; }
+  .badge-correct { background: #EAF3DE; color: #3B6D11; }
+  .badge-wrong { background: #FCEBEB; color: #A32D2D; }
+  .topic-bar { margin-bottom: 10px; }
+  .topic-bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; color: var(--text2); }
+  .topic-bar-track { height: 6px; background: var(--bg2); border-radius: 3px; overflow: hidden; }
+  .topic-bar-fill { height: 100%; background: var(--purple); border-radius: 3px; transition: width 0.4s; }
+  .student-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 0.5px solid var(--border); font-size: 14px; }
+  .student-row:last-child { border-bottom: none; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--purple-light); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; color: var(--purple-text); flex-shrink: 0; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #ccc; border-top-color: var(--purple); border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tab-row { display: flex; gap: 4px; margin-bottom: 1rem; }
+  .tab { padding: 6px 14px; font-size: 13px; border-radius: var(--radius); cursor: pointer; color: var(--text2); border: 0.5px solid var(--border); background: none; font-family: inherit; }
+  .tab.active { background: var(--purple-light); color: var(--purple-text); border-color: #AFA9EC; font-weight: 500; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } .sidebar { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="sidebar-logo"><i class="ti ti-brain"></i> AdaptLearn</div>
+    <div class="nav-item active" onclick="switchView('quiz',this)"><i class="ti ti-writing"></i> Quiz</div>
+    <div class="nav-item" onclick="switchView('progress',this)"><i class="ti ti-chart-bar"></i> My progress</div>
+    <div class="nav-item" onclick="switchView('students',this)"><i class="ti ti-users"></i> Students</div>
+    <div class="nav-item" onclick="switchView('analytics',this)"><i class="ti ti-telescope"></i> Analytics</div>
+    <div class="nav-item" onclick="switchView('generate',this)"><i class="ti ti-sparkles"></i> Generate</div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <h1 id="page-title">Quiz</h1>
+      <span style="font-size:13px;color:var(--text2)"><i class="ti ti-api"></i> localhost:8000</span>
+    </div>
+    <div class="content">
+
+      <div id="view-quiz" class="view active">
+        <div class="metric-grid">
+          <div class="metric"><div class="metric-label">Answers submitted</div><div class="metric-value" id="m-submitted">0</div></div>
+          <div class="metric"><div class="metric-label">Correct</div><div class="metric-value" id="m-correct">0</div></div>
+          <div class="metric"><div class="metric-label">Accuracy</div><div class="metric-value" id="m-accuracy">—</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Submit an answer</div>
+          <div class="two-col">
+            <div class="form-row"><label>Student ID</label><input type="number" id="q-student" value="1" min="1"></div>
+            <div class="form-row"><label>Topic</label><input type="text" id="q-topic" placeholder="e.g. Python, SQL"></div>
+          </div>
+          <div class="form-row"><label>Question</label><textarea id="q-question" placeholder="What is a Python list?"></textarea></div>
+          <div class="two-col">
+            <div class="form-row"><label>Your answer</label><input type="text" id="q-answer"></div>
+            <div class="form-row"><label>Correct answer</label><input type="text" id="q-correct"></div>
+          </div>
+          <div class="form-row"><label>Time taken (seconds)</label><input type="number" id="q-time" value="30" min="0"></div>
+          <button class="btn btn-primary" id="btn-submit" onclick="submitAnswer()">Submit answer</button>
+          <div id="quiz-result" style="display:none" class="result-box"></div>
+        </div>
+      </div>
+
+      <div id="view-progress" class="view">
+        <div class="card">
+          <div class="card-title">Student progress by topic</div>
+          <div class="form-row" style="display:flex;gap:8px;align-items:flex-end;">
+            <div style="flex:1"><label>Student ID</label><input type="number" id="p-student" value="1" min="1"></div>
+            <button class="btn btn-primary" onclick="loadProgress()">Load</button>
+          </div>
+          <div id="progress-result" style="margin-top:1rem;"></div>
+        </div>
+      </div>
+
+      <div id="view-students" class="view">
+        <div class="two-col" style="align-items:start">
+          <div class="card">
+            <div class="card-title">Register a student</div>
+            <div class="form-row"><label>Name</label><input type="text" id="s-name" placeholder="Full name"></div>
+            <div class="form-row"><label>Email</label><input type="email" id="s-email" placeholder="email@example.com"></div>
+            <button class="btn btn-primary" onclick="createStudent()">Create student</button>
+            <div id="student-result" style="margin-top:10px;font-size:13px;"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Look up a student</div>
+            <div class="form-row"><label>Student ID</label><input type="number" id="s-lookup" value="1" min="1"></div>
+            <button class="btn btn-primary" onclick="lookupStudent()">Look up</button>
+            <div id="lookup-result" style="margin-top:10px;font-size:13px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="view-analytics" class="view">
+        <div class="tab-row">
+          <button class="tab active" onclick="switchTab('struggling',this)">Struggling students</button>
+          <button class="tab" onclick="switchTab('hardest',this)">Hardest topics</button>
+          <button class="tab" onclick="switchTab('report',this)">Student report</button>
+        </div>
+        <div id="tab-struggling">
+          <div class="card">
+            <div class="card-title">Students below threshold</div>
+            <div class="form-row" style="display:flex;gap:8px;align-items:flex-end;">
+              <div style="flex:1"><label>Score threshold (%)</label><input type="number" id="a-threshold" value="50" min="0" max="100"></div>
+              <button class="btn btn-primary" onclick="loadStruggling()">Run</button>
+            </div>
+            <div id="struggling-result" style="margin-top:1rem;"></div>
+          </div>
+        </div>
+        <div id="tab-hardest" style="display:none">
+          <div class="card">
+            <div class="card-title">Topics with lowest average score</div>
+            <button class="btn btn-primary" onclick="loadHardest()">Run</button>
+            <div id="hardest-result" style="margin-top:1rem;"></div>
+          </div>
+        </div>
+        <div id="tab-report" style="display:none">
+          <div class="card">
+            <div class="card-title">Full report for a student</div>
+            <div class="form-row" style="display:flex;gap:8px;align-items:flex-end;">
+              <div style="flex:1"><label>Student ID</label><input type="number" id="r-student" value="1" min="1"></div>
+              <button class="btn btn-primary" onclick="loadReport()">Run</button>
+            </div>
+            <div id="report-result" style="margin-top:1rem;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="view-generate" class="view">
+        <div class="card">
+          <div class="card-title">Generate a quiz question</div>
+          <div class="two-col">
+            <div class="form-row"><label>Topic</label><input type="text" id="g-topic" placeholder="e.g. Machine Learning"></div>
+            <div class="form-row"><label>Difficulty</label>
+              <select id="g-difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btn-generate" onclick="generateQuestion()">Generate</button>
+          <div id="generate-result" style="display:none;margin-top:1rem;" class="result-box"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+const API = 'http://localhost:8000';
+let submitted = 0, correct = 0;
+
+function switchView(name, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  el.classList.add('active');
+  const titles = {quiz:'Quiz',progress:'My progress',students:'Students',analytics:'Analytics',generate:'Generate question'};
+  document.getElementById('page-title').textContent = titles[name];
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.style.display = 'none');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).style.display = 'block';
+  el.classList.add('active');
+}
+
+function loading(id, msg) {
+  const el = document.getElementById(id);
+  el.style.display = 'block';
+  el.innerHTML = '<span class="spinner"></span> ' + (msg || 'Calling API…');
+}
+
+function updateMetrics() {
+  document.getElementById('m-submitted').textContent = submitted;
+  document.getElementById('m-correct').textContent = correct;
+  document.getElementById('m-accuracy').textContent = submitted ? Math.round(correct / submitted * 100) + '%' : '—';
+}
+
+async function submitAnswer() {
+  const btn = document.getElementById('btn-submit');
+  const el = document.getElementById('quiz-result');
+  btn.disabled = true;
+  loading('quiz-result', 'Submitting and getting AI feedback…');
+  const body = {
+    student_id: parseInt(document.getElementById('q-student').value),
+    topic: document.getElementById('q-topic').value,
+    question: document.getElementById('q-question').value,
+    answer: document.getElementById('q-answer').value,
+    correct_answer: document.getElementById('q-correct').value,
+    response_time_seconds: parseFloat(document.getElementById('q-time').value) || 0
+  };
+  try {
+    const res = await fetch(API + '/quiz/submit-answer', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Error');
+    submitted++; if (data.is_correct) correct++;
+    updateMetrics();
+    el.innerHTML = (data.is_correct
+      ? '<span class="badge badge-correct">✓ Correct</span>'
+      : '<span class="badge badge-wrong">✗ Incorrect</span>')
+      + '<p style="margin-top:10px">' + esc(data.ai_feedback) + '</p>';
+  } catch(e) { el.innerHTML = '<span style="color:#A32D2D">Error: ' + esc(e.message) + '</span>'; }
+  btn.disabled = false;
+}
+
+async function loadProgress() {
+  const id = document.getElementById('p-student').value;
+  const el = document.getElementById('progress-result');
+  loading('progress-result');
+  try {
+    const res = await fetch(API + '/progress/' + id);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Not found');
+    el.style.display = 'block';
+    if (!data.length) { el.innerHTML = '<p style="color:var(--text2);font-size:14px">No results yet.</p>'; return; }
+    el.innerHTML = data.map(r => `<div class="topic-bar">
+      <div class="topic-bar-label"><span>${esc(r.topic)}</span><span>${r.avg_score_pct}% · ${r.total_attempts} attempt${r.total_attempts!==1?'s':''}</span></div>
+      <div class="topic-bar-track"><div class="topic-bar-fill" style="width:${r.avg_score_pct}%"></div></div>
+    </div>`).join('');
+  } catch(e) { el.innerHTML = '<span style="color:#A32D2D;font-size:13px">' + esc(e.message) + '</span>'; }
+}
+
+async function createStudent() {
+  const el = document.getElementById('student-result');
+  el.innerHTML = '<span class="spinner"></span>';
+  try {
+    const res = await fetch(API + '/students/create', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name: document.getElementById('s-name').value, email: document.getElementById('s-email').value})});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Error');
+    el.innerHTML = '<span style="color:#3B6D11">✓ Created — ID: <strong>' + data.id + '</strong></span>';
+  } catch(e) { el.innerHTML = '<span style="color:#A32D2D">' + esc(e.message) + '</span>'; }
+}
+
+async function lookupStudent() {
+  const id = document.getElementById('s-lookup').value;
+  const el = document.getElementById('lookup-result');
+  el.innerHTML = '<span class="spinner"></span>';
+  try {
+    const res = await fetch(API + '/students/' + id);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Not found');
+    el.innerHTML = `<div style="margin-top:8px;display:flex;gap:10px;align-items:center">
+      <div class="avatar">${initials(data.name)}</div>
+      <div><p style="font-weight:500">${esc(data.name)}</p>
+      <p style="color:var(--text2);font-size:13px">${esc(data.email||'—')}</p></div></div>`;
+  } catch(e) { el.innerHTML = '<span style="color:#A32D2D">' + esc(e.message) + '</span>'; }
+}
+
+async function loadStruggling() {
+  const t = document.getElementById('a-threshold').value;
+  const el = document.getElementById('struggling-result');
+  loading('struggling-result');
+  try {
+    const res = await fetch(API + '/analytics/struggling?threshold=' + t);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+    el.style.display = 'block';
+    if (!data.length) { el.innerHTML = '<p style="color:var(--text2);font-size:14px">No struggling students.</p>'; return; }
+    el.innerHTML = data.map(s => `<div class="student-row">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="avatar">${initials(s.name)}</div>
+        <div><p style="font-size:14px;font-weight:500">${esc(s.name)}</p><p style="font-size:12px;color:var(--text2)">${esc(s.email||'')}</p></div>
+      </div><span class="badge badge-wrong">${s.avg_score_pct}%</span></div>`).join('');
+  } catch(e) { el.innerHTML = '<span style="color:#A32D2D;font-size:13px">' + esc(e.message) + '</span>'; }
+}
+
+async function loadHardest() {
+  const el = document.getElementById('hardest-result');
+  loading('hardest-result');
+  try {
+    const res = await fetch(API + '/analytics/hardest-topic');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+    el.style.display = 'block';
+    if (!data.length) { el.innerHTML = '<p style="color:var(--text2);font-size:14px">No data yet.</p>'; return; }
+    el.innerHTML = data.map((r,i) => `<div class="topic-bar">
+      <div class="topic-bar-label"><span>${i+1}. ${esc(r.topic)}</span><span>${r.avg_score_pct}% · ${r.total_attempts} attempts</span></div>
+      <div class="topic-bar-track"><div class="topic-bar-fill" style="width:${r.avg_score_pct}%;background:#E24B4A"></div></div>
+    </div>`).join('');
+  } catch(e) { el.innerHTML = '<span style="color:#A32D2D;font-size:13px">' + esc(e.message) + '</span>'; }
+}
+
+async function loadReport() {
+  const id = document.getElementById('r-student').value;
+  const el = document.getElementById('report-result');
+  loading('report-result');
+  try {
+    const res = await fetch(API + '/analytics/student-report/' + id);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail);
+    el.style.display = 'block';
+    if (!data.length) { el.innerHTML = '<p style="color:var(--text2);font-size:14px">No data.</p>'; return; }
+    el.innerHTML = data.map(r => `<div class="topic-bar">
+      <div class="topic-bar-label"><span>${esc(r.topic)}</span><span>${r.avg_score_pct}% · avg ${r.avg_time_seconds}s</span></div>
+      <div class="topic-bar-track"><div class="topic-bar-fill" style="width:${r.avg_score_pct}%"></div></div>
+    </div>`).join('');
+  } catch(e) { el.innerHTML = '<span style="color:#A32D2D;font-size:13px">' + esc(e.message) + '</span>'; }
+}
+
+async function generateQuestion() {
+  const btn = document.getElementById('btn-generate');
+  const el = document.getElementById('generate-result');
+  btn.disabled = true;
+  loading('generate-result', 'Asking Groq…');
+  try {
+    const res = await fetch(API + '/quiz/generate-question', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({topic: document.getElementById('g-topic').value, difficulty: document.getElementById('g-difficulty').value})});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Error');
+    el.innerHTML = `<p style="font-size:12px;color:var(--text2);margin-bottom:8px">${esc(data.difficulty)} · ${esc(data.topic)}</p>
+      <p style="font-weight:500;margin-bottom:8px">${esc(data.question)}</p>
+      <details style="font-size:13px;color:var(--text2)"><summary style="cursor:pointer">Show answer</summary>
+      <p style="margin-top:6px">${esc(data.answer)}</p></details>`;
+  } catch(e) { el.innerHTML = '<span style="color:#A32D2D">' + esc(e.message) + '</span>'; }
+  btn.disabled = false;
+}
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function initials(n) { return (n||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+</script>
+</body>
+</html>
